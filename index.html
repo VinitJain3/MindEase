@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindEase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <style>
+    :root {
+      --bg: #FAFAF7;
+      --surface: #F0EAE0;
+      --white: #FFFFFF;
+      --text: #2C2B27;
+      --muted: #888884;
+      --hint: #B0A090;
+      --border: rgba(0,0,0,0.09);
+      --border-strong: #D4C8BA;
+      --flow: #7EB89A;
+      --flow-light: #EAF5EE;
+      --flow-dark: #3A6B53;
+      --forget: #C08060;
+      --forget-light: #FFF0E8;
+      --forget-dark: #7A4A28;
+      --primary: #4A4035;
+      --primary-text: #F5EFE6;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #E8E4DC;
+      color: var(--text);
+      font-family: "DM Sans", sans-serif;
+      letter-spacing: 0;
+      overflow: hidden;
+    }
+
+    #root {
+      width: 390px;
+      height: 844px;
+      zoom: min(calc((100vw - 32px) / 406), calc((100vh - 32px) / 860), 1);
+    }
+
+    @supports not (zoom: 1) {
+      #root {
+        transform: scale(0.86);
+        transform-origin: center;
+      }
+    }
+
+    @media (max-height: 880px) { #root { zoom: 0.94; } }
+    @media (max-height: 820px) { #root { zoom: 0.88; } }
+    @media (max-height: 760px) { #root { zoom: 0.80; } }
+    @media (max-height: 700px) { #root { zoom: 0.72; } }
+
+    button, input, textarea { font: inherit; }
+    button { border: 0; cursor: pointer; }
+    .emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+
+    .phone {
+      width: 390px;
+      height: 844px;
+      border: 8px solid var(--text);
+      border-radius: 44px;
+      overflow: hidden;
+      background: var(--bg);
+      position: relative;
+      box-shadow: 0 28px 80px rgba(44,43,39,0.2);
+    }
+
+    .status {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--bg);
+      position: relative;
+      z-index: 12;
+      flex: 0 0 60px;
+    }
+
+    .screen-wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .screen {
+      flex: 1;
+      position: relative;
+      padding: 0 22px 22px;
+      overflow: hidden;
+      animation: screenIn 280ms ease-out both;
+    }
+
+    .scroll {
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+    .scroll:hover { scrollbar-color: var(--border-strong) transparent; }
+    .scroll::-webkit-scrollbar { width: 5px; }
+    .scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 10px; }
+    .scroll:hover::-webkit-scrollbar-thumb { background: var(--border-strong); }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes waveMove {
+      from { transform: translateX(0); }
+      to { transform: translateX(-120px); }
+    }
+    @keyframes pulseRing {
+      0%,100% { transform: translate(-50%, -50%) scale(0.95); opacity: .6; }
+      50% { transform: translate(-50%, -50%) scale(1.05); opacity: .2; }
+    }
+    @keyframes dotBounce {
+      0%,80%,100% { transform: translateY(0); }
+      40% { transform: translateY(-6px); }
+    }
+    @keyframes sprout {
+      0% { transform: scale(0); }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+    @keyframes sparkle {
+      from { opacity: 0; transform: translate(0,0) scale(.6); }
+      40% { opacity: 1; }
+      to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.1); }
+    }
+    @keyframes floatBubble {
+      from { transform: translateY(0); }
+      to { transform: translateY(-380px); }
+    }
+    @keyframes popBubble {
+      to { transform: scale(0); opacity: 0; }
+    }
+
+    .tappable { transition: transform 120ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease; }
+    .tappable:active { transform: scale(.97); }
+    .title {
+      margin: 0;
+      font-family: "Playfair Display", serif;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+    .subtitle { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 8px 0 0; }
+    .step { color: var(--hint); font-size: 11px; text-align: right; margin: 2px 0 18px; }
+    .pill {
+      width: 100%;
+      height: 52px;
+      border-radius: 50px;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .primary { background: var(--primary); color: var(--primary-text); }
+    .ghost { background: transparent; border: 1.5px solid var(--border-strong); color: var(--primary); }
+    .disabled { opacity: .35; pointer-events: none; cursor: not-allowed; }
+    .back {
+      color: var(--muted);
+      background: transparent;
+      padding: 0;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .help-link {
+      position: absolute;
+      right: 22px;
+      top: 12px;
+      color: var(--hint);
+      font-size: 12px;
+      background: transparent;
+      z-index: 5;
+    }
+    .grid { display: grid; gap: 10px; }
+    .emoji-card {
+      position: relative;
+      min-height: 82px;
+      background: var(--white);
+      border: 1px solid #E0D8CC;
+      border-radius: 14px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .emoji-card.selected {
+      border: 1.5px solid var(--primary);
+      background: var(--surface);
+      transform: scale(1.05);
+    }
+    .emoji-card .big { font-size: 24px; }
+    .emoji-card .label { font-size: 9px; color: #AAA; margin-top: 5px; text-align: center; line-height: 1.15; }
+    .check {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--flow);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 8px;
+      font-weight: 700;
+    }
+    .select-card, .activity-card, .support-card, .journal-card, .content-card {
+      background: var(--white);
+      border: .5px solid #E0D8CC;
+      border-radius: 16px;
+    }
+    .select-card {
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+    .select-card.selected { border-left: 3px solid var(--primary); background: #FAF7F2; }
+    .icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #F5EFE6;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      flex: 0 0 44px;
+    }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .card-desc { font-size: 12px; color: #AAA; margin-top: 2px; line-height: 1.35; }
+    .route-card {
+      width: 100%;
+      min-height: 104px;
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 12px;
+      text-align: left;
+    }
+    .activity-card {
+      width: 100%;
+      padding: 16px 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      color: inherit;
+    }
+    .activity-card:hover { border-color: var(--hint); transform: translateY(-1px); }
+    .tag {
+      display: inline-flex;
+      margin-top: 8px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .section-label {
+      margin: 20px 0 10px;
+      color: var(--hint);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+    .route-badge {
+      color: var(--flow);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+    .bottom-nav {
+      height: 64px;
+      flex: 0 0 64px;
+      border-top: .5px solid rgba(0,0,0,.08);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg);
+      z-index: 10;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--hint);
+      font-size: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      position: relative;
+    }
+    .nav-btn span:first-child { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
+    .nav-btn.active:after {
+      content: "";
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--primary);
+      position: absolute;
+      bottom: 7px;
+    }
+    .toast {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 22px;
+      height: 52px;
+      border-radius: 12px;
+      background: var(--text);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      z-index: 50;
+      box-shadow: 0 14px 30px rgba(0,0,0,.2);
+      animation: screenIn 180ms ease both;
+    }
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(44,43,39,.28);
+      z-index: 35;
+      display: grid;
+      place-items: end center;
+      padding: 18px;
+    }
+    .modal {
+      width: 100%;
+      border-radius: 18px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.22);
+      animation: screenIn 220ms ease both;
+    }
+    .progress {
+      width: 100%;
+      height: 3px;
+      border-radius: 8px;
+      background: #E0D8CC;
+      overflow: hidden;
+    }
+    .progress > div { height: 100%; transition: width 300ms ease; }
+    .close {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(0,0,0,.08);
+      color: #666;
+      font-size: 14px;
+      z-index: 6;
+    }
+    .chat-bubble {
+      max-width: 80%;
+      padding: 12px 16px;
+      font-size: 14px;
+      line-height: 1.42;
+      margin-bottom: 8px;
+    }
+    .ai { align-self: flex-start; background: var(--surface); border-radius: 18px 18px 18px 4px; color: var(--text); }
+    .user { align-self: flex-end; background: var(--primary); border-radius: 18px 18px 4px 18px; color: var(--primary-text); }
+    .dots span {
+      display: inline-block;
+      animation: dotBounce 1s infinite;
+      margin-right: 2px;
+    }
+    .dots span:nth-child(2) { animation-delay: .2s; }
+    .dots span:nth-child(3) { animation-delay: .4s; }
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      bottom: -80px;
+      animation: floatBubble 3.5s linear forwards;
+      box-shadow: inset 10px 12px 18px rgba(255,255,255,.45), 0 10px 20px rgba(0,0,0,.06);
+    }
+    .bubble.popped { animation: popBubble 200ms ease forwards; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
+const {
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} = React;
+const screensWithNav = new Set(["S1", "S6", "S7", "S12", "S15"]);
+const noStatus = new Set([]);
+const moodItems = [["😤", "Frustrated"], ["😰", "Anxious"], ["😞", "Sad"], ["😔", "Low"], ["😐", "Meh"], ["😌", "Okay"], ["🙂", "Fine"], ["😊", "Good"], ["😄", "Happy"], ["🥰", "Loved"], ["😴", "Tired"], ["🤯", "Overwhelmed"]];
+const activityItems = [["😊", "Feeling happy"], ["🎉", "Excited"], ["🙏", "Grateful"], ["😌", "Relaxed"], ["📚", "Studying"], ["💼", "Working"], ["🏃", "Active"], ["🍽️", "Eating well"], ["💤", "Resting"]];
+const smartReplies = ["That makes a lot of sense. It sounds like you've been carrying a lot. Want to just sit with that for a moment, or would it help to try a breathing exercise?", "I hear you. Those feelings are valid. Have you had a chance to step outside today? Even a short walk can shift things.", "Thank you for sharing that with me. You don't have to figure it all out right now. What's one small thing that might feel good to do next?", "It sounds like today was a lot. You showed up anyway - that counts. What would help most right now?"];
+function App() {
+  const [currentScreen, setCurrentScreen] = useState("S1");
+  const [selectedMood, setSelectedMood] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [dayRating, setDayRating] = useState(null);
+  const [toast, setToast] = useState("");
+  const [modal, setModal] = useState(null);
+  const [exercise, setExercise] = useState({
+    name: "Walking",
+    mins: 15,
+    icon: "🚶"
+  });
+  const go = screen => setCurrentScreen(screen);
+  const showToast = msg => {
+    setToast(msg);
+    window.clearTimeout(showToast.timer);
+    showToast.timer = window.setTimeout(() => setToast(""), 2500);
+  };
+  const screenProps = {
+    go,
+    selectedMood,
+    setSelectedMood,
+    activities,
+    setActivities,
+    dayRating,
+    setDayRating,
+    showToast,
+    setModal,
+    exercise,
+    setExercise
+  };
+  const Screen = {
+    S1: Onboarding,
+    S2: MoodCheck,
+    S3: ActivityCheck,
+    S4: DayRating,
+    S5: RouteChoice,
+    S6: FlowHub,
+    S7: ForgetHub,
+    S8: BreathingExercise,
+    S9: ExercisePicker,
+    S9B: ExerciseTimer,
+    S10: Chat,
+    S11: GamesList,
+    S11B: BubbleGame,
+    S12: VibeVault,
+    S13: Reward,
+    S14: Safety,
+    S15: Journal
+  }[currentScreen] || Onboarding;
+  return /*#__PURE__*/React.createElement("div", {
+    className: "phone"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "screen-wrap"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "status"
+  }, /*#__PURE__*/React.createElement("span", null, "9:41"), /*#__PURE__*/React.createElement("span", null, "\u25CF\u25CF\u25CF")), /*#__PURE__*/React.createElement(Screen, _extends({
+    key: currentScreen
+  }, screenProps)), screensWithNav.has(currentScreen) && /*#__PURE__*/React.createElement(BottomNav, {
+    active: currentScreen,
+    go: go,
+    showToast: showToast
+  })), toast && /*#__PURE__*/React.createElement("div", {
+    className: "toast"
+  }, toast), modal === "videos" && /*#__PURE__*/React.createElement(VideoModal, {
+    close: () => setModal(null)
+  }), modal === "newEntry" && /*#__PURE__*/React.createElement(NewEntryModal, {
+    close: () => setModal(null),
+    showToast: showToast
+  }));
+}
+function BottomNav({
+  active,
+  go,
+  showToast
+}) {
+  const tab = active === "S15" ? "activity" : active === "S6" || active === "S7" ? "explore" : "home";
+  return /*#__PURE__*/React.createElement("nav", {
+    className: "bottom-nav"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "nav-btn tappable " + (tab === "home" ? "active" : ""),
+    onClick: () => go("S1")
+  }, /*#__PURE__*/React.createElement("span", null, "\u2302"), /*#__PURE__*/React.createElement("span", null, "Home")), /*#__PURE__*/React.createElement("button", {
+    className: "nav-btn tappable " + (tab === "explore" ? "active" : ""),
+    onClick: () => go("S6")
+  }, /*#__PURE__*/React.createElement("span", null, "\u274B"), /*#__PURE__*/React.createElement("span", null, "Explore")), /*#__PURE__*/React.createElement("button", {
+    className: "nav-btn tappable " + (tab === "activity" ? "active" : ""),
+    onClick: () => go("S15")
+  }, /*#__PURE__*/React.createElement("span", null, "\u2605"), /*#__PURE__*/React.createElement("span", null, "Activity")), /*#__PURE__*/React.createElement("button", {
+    className: "nav-btn tappable",
+    onClick: () => showToast("Profile coming soon")
+  }, /*#__PURE__*/React.createElement("span", null, "\u25D0"), /*#__PURE__*/React.createElement("span", null, "Profile")));
+}
+function Onboarding({
+  go
+}) {
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen",
+    style: {
+      padding: 0
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "help-link tappable",
+    onClick: () => go("S14")
+  }, "Need help?"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 180,
+      overflow: "hidden",
+      position: "relative"
+    }
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: "780",
+    height: "180",
+    viewBox: "0 0 780 180",
+    style: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      animation: "waveMove 8s linear infinite"
+    }
+  }, /*#__PURE__*/React.createElement("path", {
+    d: "M0 92 C78 42 156 142 234 92 C312 42 390 142 468 92 C546 42 624 142 702 92 C740 68 760 62 780 58 L780 0 L0 0 Z",
+    fill: "#E8DDD0"
+  }))), /*#__PURE__*/React.createElement("section", {
+    style: {
+      display: "grid",
+      placeItems: "center",
+      textAlign: "center",
+      padding: "36px 32px 0"
+    }
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: "48",
+    height: "48",
+    viewBox: "0 0 48 48",
+    "aria-hidden": "true"
+  }, /*#__PURE__*/React.createElement("path", {
+    d: "M24 40V25",
+    stroke: "#7EB89A",
+    strokeWidth: "3",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M23 26C12 25 9 14 9 9c9 0 18 5 18 16",
+    fill: "none",
+    stroke: "#7EB89A",
+    strokeWidth: "3",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M25 28c10-1 14-9 14-15-9 0-16 4-17 14",
+    fill: "none",
+    stroke: "#7EB89A",
+    strokeWidth: "3",
+    strokeLinecap: "round"
+  })), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 38,
+      marginTop: 18
+    }
+  }, "Welcome."), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      fontSize: 15,
+      maxWidth: 260
+    }
+  }, "A simple space for complex feelings.")), /*#__PURE__*/React.createElement("section", {
+    style: {
+      position: "absolute",
+      left: 32,
+      right: 32,
+      bottom: 32,
+      display: "grid",
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable",
+    onClick: () => go("S2")
+  }, "Get Started \u2192"), /*#__PURE__*/React.createElement("button", {
+    className: "pill ghost tappable",
+    onClick: () => go("S2")
+  }, "Use Face ID")));
+}
+function MoodCheck({
+  go,
+  selectedMood,
+  setSelectedMood
+}) {
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "step"
+  }, "Step 1 / 4"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "How are you feeling right now?"), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 16
+    }
+  }, "Tap what fits best."), /*#__PURE__*/React.createElement("div", {
+    className: "grid",
+    style: {
+      gridTemplateColumns: "repeat(4,1fr)"
+    }
+  }, moodItems.map(([emoji, label]) => /*#__PURE__*/React.createElement("button", {
+    key: label,
+    className: "emoji-card tappable " + (selectedMood?.label === label ? "selected" : ""),
+    onClick: () => setSelectedMood({
+      emoji,
+      label
+    })
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "big emoji"
+  }, emoji), /*#__PURE__*/React.createElement("span", {
+    className: "label"
+  }, label)))), /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable " + (!selectedMood ? "disabled" : ""),
+    style: {
+      position: "absolute",
+      left: 22,
+      right: 22,
+      bottom: 24,
+      width: "auto"
+    },
+    onClick: () => go("S3")
+  }, "Continue \u2192"));
+}
+function ActivityCheck({
+  go,
+  activities,
+  setActivities
+}) {
+  const toggle = label => setActivities(activities.includes(label) ? activities.filter(x => x !== label) : [...activities, label]);
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "step"
+  }, "Step 2 / 4"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "What have you been up to?"), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 16
+    }
+  }, "Select all that apply."), /*#__PURE__*/React.createElement("div", {
+    className: "grid",
+    style: {
+      gridTemplateColumns: "repeat(3,1fr)"
+    }
+  }, activityItems.map(([emoji, label]) => /*#__PURE__*/React.createElement("button", {
+    key: label,
+    className: "emoji-card tappable " + (activities.includes(label) ? "selected" : ""),
+    onClick: () => toggle(label)
+  }, activities.includes(label) && /*#__PURE__*/React.createElement("span", {
+    className: "check"
+  }, "\u2713"), /*#__PURE__*/React.createElement("span", {
+    className: "big emoji"
+  }, emoji), /*#__PURE__*/React.createElement("span", {
+    className: "label"
+  }, label)))), /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable",
+    style: {
+      position: "absolute",
+      left: 22,
+      right: 22,
+      bottom: 24,
+      width: "auto"
+    },
+    onClick: () => go("S4")
+  }, "Continue \u2192"));
+}
+function DayRating({
+  go,
+  dayRating,
+  setDayRating
+}) {
+  const cards = [["🌪️", "Hectic", "Too much, too fast"], ["😓", "Stressed", "Weight of the world"], ["✨", "Good", "Steady and okay"], ["🚀", "Excited", "Energy to spare"], ["🌫️", "Just meh", "Neither here nor there"]];
+  const pick = name => {
+    setDayRating(name);
+    setTimeout(() => go("S5"), 300);
+  };
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "step"
+  }, "Step 3 / 4"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "How's your day been?"), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 18
+    }
+  }, "One word is enough."), cards.map(([emoji, name, desc]) => /*#__PURE__*/React.createElement("button", {
+    key: name,
+    className: "select-card tappable " + (dayRating === name ? "selected" : ""),
+    onClick: () => pick(name)
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "icon-box emoji"
+  }, emoji), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("span", {
+    className: "card-title"
+  }, name), /*#__PURE__*/React.createElement("span", {
+    className: "card-desc",
+    style: {
+      display: "block"
+    }
+  }, desc)))));
+}
+function RouteChoice({
+  go,
+  selectedMood
+}) {
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "step"
+  }, "Step 4 / 4"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "var(--surface)",
+      borderRadius: 16,
+      padding: "14px 16px",
+      marginBottom: 20,
+      color: "#5A4A38",
+      fontSize: 14
+    }
+  }, "Okay, you picked ", /*#__PURE__*/React.createElement("span", {
+    className: "emoji"
+  }, selectedMood?.emoji || "🙂"), ". Let's process it."), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "What do you need?"), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 16
+    }
+  }, "Two paths. No wrong answer."), /*#__PURE__*/React.createElement("button", {
+    className: "route-card tappable",
+    style: {
+      border: "1.5px solid var(--flow)",
+      background: "#FAFFFC"
+    },
+    onClick: () => go("S6")
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "emoji",
+    style: {
+      fontSize: 28
+    }
+  }, "\uD83C\uDF3F"), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: "var(--flow-dark)",
+      fontSize: 16
+    }
+  }, "Help me Flow"), /*#__PURE__*/React.createElement("span", {
+    className: "card-desc",
+    style: {
+      display: "block"
+    }
+  }, "Breathe, move, ground"))), /*#__PURE__*/React.createElement("button", {
+    className: "route-card tappable",
+    style: {
+      border: "1.5px solid var(--forget)",
+      background: "#FFFAF7"
+    },
+    onClick: () => go("S7")
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "emoji",
+    style: {
+      fontSize: 28
+    }
+  }, "\uD83C\uDF88"), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("b", {
+    style: {
+      color: "var(--forget-dark)",
+      fontSize: 16
+    }
+  }, "Help me Forget"), /*#__PURE__*/React.createElement("span", {
+    className: "card-desc",
+    style: {
+      display: "block"
+    }
+  }, "Chat, play, distract"))));
+}
+function HubCard({
+  icon,
+  title,
+  desc,
+  tag,
+  tagStyle,
+  onClick,
+  right
+}) {
+  return /*#__PURE__*/React.createElement("button", {
+    className: "activity-card tappable",
+    onClick: onClick
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "icon-box emoji"
+  }, icon), /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "card-title"
+  }, title), /*#__PURE__*/React.createElement("span", {
+    className: "card-desc",
+    style: {
+      display: "block"
+    }
+  }, desc), tag && /*#__PURE__*/React.createElement("span", {
+    className: "tag",
+    style: tagStyle
+  }, tag)), right && /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      color: "#AAA"
+    }
+  }, right));
+}
+function FlowHub({
+  go,
+  showToast
+}) {
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "back tappable",
+    onClick: () => go("S5")
+  }, "\u2190 Back"), /*#__PURE__*/React.createElement("div", {
+    className: "route-badge"
+  }, "ROUTE A \xB7 FLOW"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "Let's reset your system."), /*#__PURE__*/React.createElement("div", {
+    className: "section-label"
+  }, "CALMING ACTIVITIES"), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83C\uDF2C\uFE0F",
+    title: "Breathing Exercise",
+    desc: "4-4-4 box breathing \xB7 5 min",
+    tag: "calm",
+    tagStyle: {
+      background: "var(--flow-light)",
+      color: "var(--flow-dark)"
+    },
+    onClick: () => go("S8")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83C\uDFC3",
+    title: "Outdoor Exercise",
+    desc: "Walk, run or jog \xB7 your pace",
+    tag: "active",
+    tagStyle: {
+      background: "var(--forget-light)",
+      color: "var(--forget-dark)"
+    },
+    onClick: () => go("S9")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83C\uDF38",
+    title: "Glimmer Capture",
+    desc: "Find something beautiful \xB7 grounding",
+    tag: "grounding",
+    tagStyle: {
+      background: "var(--flow-light)",
+      color: "var(--flow-dark)"
+    },
+    onClick: () => go("S13")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83D\uDCD3",
+    title: "Free Write",
+    desc: "No structure, just words",
+    tag: "reflective",
+    tagStyle: {
+      background: "#F5EFE6",
+      color: "var(--primary)"
+    },
+    onClick: () => showToast("Coming soon")
+  }));
+}
+function ForgetHub({
+  go,
+  setModal
+}) {
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "route-badge",
+    style: {
+      color: "var(--forget)"
+    }
+  }, "ROUTE B \xB7 FORGET"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#FFF8F3",
+      border: ".5px solid #E8D4C0",
+      borderRadius: 16,
+      padding: 14,
+      marginBottom: 20,
+      display: "flex",
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      width: 42,
+      height: 42,
+      borderRadius: "50%",
+      background: "#F0D8C0",
+      display: "grid",
+      placeItems: "center",
+      fontSize: 18
+    },
+    className: "emoji"
+  }, "\uD83E\uDD16"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      margin: 0,
+      fontSize: 14,
+      color: "#5A4030",
+      lineHeight: 1.5
+    }
+  }, "Hey, I'm Milo. I'm listening. We can talk, or I can help shift the mood.")), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26,
+      marginBottom: 18
+    }
+  }, "What sounds good?"), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83D\uDCAC",
+    title: "Let's Talk",
+    desc: "AI companion \xB7 vent freely",
+    onClick: () => go("S10")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83D\uDE02",
+    title: "Memes & Jokes",
+    desc: "Curated content",
+    onClick: () => go("S12")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83C\uDFAE",
+    title: "Play a Game",
+    desc: "Quick mini-games \xB7 instant relief",
+    onClick: () => go("S11")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\u25B6\uFE0F",
+    title: "Motivation Videos",
+    desc: "Curated YT picks \xB7 uplifting",
+    onClick: () => setModal("videos")
+  }));
+}
+function BreathingExercise({
+  go
+}) {
+  const [running, setRunning] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setElapsed(e => e + 1), 1000);
+    return () => clearInterval(id);
+  }, [running]);
+  useEffect(() => {
+    if (elapsed >= 60) go("S13");
+  }, [elapsed]);
+  const phaseIndex = Math.floor(elapsed % 12 / 4);
+  const phase = ["Inhale…", "Hold.", "Exhale…"][phaseIndex];
+  const count = 4 - elapsed % 4;
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen",
+    style: {
+      background: "#F5F0EA",
+      paddingTop: 0,
+      display: "flex",
+      flexDirection: "column"
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "close tappable",
+    onClick: () => go("S6")
+  }, "\u2715"), /*#__PURE__*/React.createElement("div", {
+    className: "progress",
+    style: {
+      margin: "0 -22px 20px",
+      width: "calc(100% + 44px)"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "var(--flow)",
+      width: `${Math.min(100, elapsed / 60 * 100)}%`
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center",
+      color: "var(--hint)",
+      fontSize: 11,
+      letterSpacing: 1.5,
+      marginTop: 8
+    }
+  }, "4 \xB7 4 \xB7 4 PATTERN"), /*#__PURE__*/React.createElement("section", {
+    style: {
+      flex: 1,
+      display: "grid",
+      placeItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 200,
+      height: 200,
+      position: "relative",
+      margin: "0 auto 28px"
+    }
+  }, [145, 170, 195].map((s, i) => /*#__PURE__*/React.createElement("span", {
+    key: s,
+    style: {
+      position: "absolute",
+      left: "50%",
+      top: "50%",
+      width: s,
+      height: s,
+      borderRadius: "50%",
+      border: "1.5px solid rgba(126,184,154,.25)",
+      animation: `pulseRing 4s ease-in-out ${i * .5}s infinite`
+    }
+  })), /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: "absolute",
+      left: 45,
+      top: 45,
+      width: 110,
+      height: 110,
+      borderRadius: "50%",
+      background: "radial-gradient(circle, #C8E4D4 0%, #7EB89A 100%)",
+      transition: "transform 4s ease-in-out",
+      transform: phaseIndex === 0 ? "scale(1.35)" : "scale(1)"
+    }
+  })), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 28
+    }
+  }, phase), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 14,
+      color: "var(--muted)"
+    }
+  }, count, "\u2026"))), /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable",
+    onClick: () => setRunning(!running)
+  }, running ? "Pause" : "Start"));
+}
+function ExercisePicker({
+  go,
+  setExercise
+}) {
+  const options = [{
+    icon: "🚶",
+    name: "Walking",
+    desc: "Steady pace · resets the mind",
+    mins: 15
+  }, {
+    icon: "🏃",
+    name: "Running",
+    desc: "Burn it off · feel free",
+    mins: 10
+  }, {
+    icon: "🎽",
+    name: "Jogging",
+    desc: "Between walk and run",
+    mins: 12
+  }, {
+    icon: "🧘",
+    name: "Stretching",
+    desc: "Release tension · breathe",
+    mins: 8
+  }];
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "back tappable",
+    onClick: () => go("S6")
+  }, "\u2190 Flow Hub"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "Pick your activity."), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 18
+    }
+  }, "Every step counts."), options.map(o => /*#__PURE__*/React.createElement(HubCard, _extends({
+    key: o.name
+  }, o, {
+    title: o.name,
+    right: `${o.mins} min`,
+    onClick: () => {
+      setExercise(o);
+      go("S9B");
+    }
+  }))));
+}
+function ExerciseTimer({
+  go,
+  exercise
+}) {
+  const total = exercise.mins * 60;
+  const [remaining, setRemaining] = useState(total);
+  const [running, setRunning] = useState(false);
+  const complete = remaining <= 0;
+  useEffect(() => {
+    setRemaining(total);
+    setRunning(false);
+  }, [total]);
+  useEffect(() => {
+    if (!running || complete) return;
+    const id = setInterval(() => setRemaining(r => Math.max(0, r - 1)), 1000);
+    return () => clearInterval(id);
+  }, [running, complete]);
+  useEffect(() => {
+    if (complete) setTimeout(() => go("S13"), 1500);
+  }, [complete]);
+  const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
+  const ss = String(remaining % 60).padStart(2, "0");
+  const progress = (total - remaining) / total * 100;
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen",
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
+      alignItems: "center",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "close tappable",
+    onClick: () => go("S9")
+  }, "\u2715"), /*#__PURE__*/React.createElement("div", {
+    className: "emoji",
+    style: {
+      fontSize: 48,
+      marginBottom: 10
+    }
+  }, exercise.icon), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 18,
+      fontWeight: 700
+    }
+  }, exercise.name), /*#__PURE__*/React.createElement("p", {
+    className: "card-desc"
+  }, "Keep going \xB7 you're doing great"), /*#__PURE__*/React.createElement("div", {
+    className: "title",
+    style: {
+      fontSize: 68,
+      letterSpacing: -2,
+      fontVariantNumeric: "tabular-nums",
+      margin: "28px 0 8px"
+    }
+  }, mm, ":", ss), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 14,
+      color: "var(--muted)"
+    }
+  }, complete ? "Complete! 🎉" : running ? "In progress…" : remaining === total ? "Tap Start to begin" : "Paused"), /*#__PURE__*/React.createElement("div", {
+    className: "progress",
+    style: {
+      margin: "20px 0 28px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "var(--forget)",
+      width: `${progress}%`
+    }
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable",
+    onClick: () => setRunning(!running)
+  }, running ? "⏸ Pause" : remaining === total ? "▶ Start" : "▶ Resume"));
+}
+function Chat({
+  go
+}) {
+  const [messages, setMessages] = useState([{
+    from: "ai",
+    text: "Hey Vinit 👋 I'm here. What's on your mind today?"
+  }, {
+    from: "ai",
+    text: "No pressure to have it figured out. We can just talk."
+  }]);
+  const [text, setText] = useState("");
+  const [loading, setLoading] = useState(false);
+  const userCount = messages.filter(m => m.from === "user").length;
+  const send = () => {
+    if (!text.trim() || loading) return;
+    const nextText = text.trim();
+    setText("");
+    setMessages(m => [...m, {
+      from: "user",
+      text: nextText
+    }]);
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      setMessages(m => [...m, {
+        from: "ai",
+        text: smartReplies[Math.floor(Math.random() * smartReplies.length)],
+        chips: userCount + 1 >= 2
+      }]);
+    }, 1200);
+  };
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen",
+    style: {
+      padding: 0,
+      display: "flex",
+      flexDirection: "column"
+    }
+  }, /*#__PURE__*/React.createElement("header", {
+    style: {
+      height: 58,
+      borderBottom: ".5px solid rgba(0,0,0,.06)",
+      padding: "10px 16px",
+      display: "flex",
+      alignItems: "center",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "back tappable",
+    style: {
+      margin: 0,
+      fontSize: 20
+    },
+    onClick: () => go("S7")
+  }, "\u2190"), /*#__PURE__*/React.createElement("span", {
+    className: "emoji",
+    style: {
+      width: 36,
+      height: 36,
+      borderRadius: "50%",
+      background: "#F0D8C0",
+      display: "grid",
+      placeItems: "center"
+    }
+  }, "\uD83E\uDD16"), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("b", {
+    style: {
+      fontSize: 14
+    }
+  }, "Milo"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: "block",
+      fontSize: 11,
+      color: "#AAA"
+    }
+  }, "Your AI companion"))), /*#__PURE__*/React.createElement("section", {
+    className: "scroll",
+    style: {
+      flex: 1,
+      padding: "16px 16px 72px",
+      display: "flex",
+      flexDirection: "column"
+    }
+  }, messages.map((m, i) => /*#__PURE__*/React.createElement(React.Fragment, {
+    key: i
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "chat-bubble " + m.from
+  }, m.text), m.chips && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 8,
+      margin: "0 0 10px"
+    }
+  }, /*#__PURE__*/React.createElement(Chip, {
+    onClick: () => go("S8")
+  }, "Try breathing \uD83C\uDF2C\uFE0F"), /*#__PURE__*/React.createElement(Chip, {
+    onClick: () => go("S11")
+  }, "Play a game \uD83C\uDFAE"), /*#__PURE__*/React.createElement(Chip, {
+    onClick: () => go("S12")
+  }, "Show memes \uD83D\uDE02")))), loading && /*#__PURE__*/React.createElement("div", {
+    className: "chat-bubble ai dots"
+  }, /*#__PURE__*/React.createElement("span", null, "\u25CF"), /*#__PURE__*/React.createElement("span", null, "\u25CF"), /*#__PURE__*/React.createElement("span", null, "\u25CF"))), /*#__PURE__*/React.createElement("footer", {
+    style: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      background: "var(--bg)",
+      borderTop: ".5px solid rgba(0,0,0,.08)",
+      padding: "10px 16px",
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: text,
+    onChange: e => setText(e.target.value),
+    onKeyDown: e => e.key === "Enter" && send(),
+    placeholder: "Say anything\u2026",
+    style: {
+      flex: 1,
+      height: 40,
+      borderRadius: 24,
+      border: "1px solid var(--border-strong)",
+      padding: "0 14px",
+      background: "white",
+      outline: "none"
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "tappable",
+    onClick: send,
+    style: {
+      width: 40,
+      height: 40,
+      borderRadius: "50%",
+      background: "var(--primary)",
+      color: "var(--primary-text)",
+      fontSize: 20
+    }
+  }, "\u2191")));
+}
+function Chip({
+  children,
+  onClick
+}) {
+  return /*#__PURE__*/React.createElement("button", {
+    className: "tappable",
+    onClick: onClick,
+    style: {
+      border: "1px solid var(--border-strong)",
+      borderRadius: 20,
+      padding: "8px 10px",
+      background: "white",
+      color: "var(--primary)",
+      fontSize: 12
+    }
+  }, children);
+}
+function GamesList({
+  go,
+  showToast
+}) {
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "back tappable",
+    onClick: () => go("S7")
+  }, "\u2190 Back"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "Instant Distractions"), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 18
+    }
+  }, "Quick, playful, and calming."), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83E\uDEE7",
+    title: "Bubble Pop",
+    desc: "Tap to pop \xB7 very satisfying",
+    tag: "haptic",
+    tagStyle: {
+      background: "var(--flow-light)",
+      color: "var(--flow-dark)"
+    },
+    right: "Today's Pick",
+    onClick: () => go("S11B")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83D\uDC31",
+    title: "Pet the Cat",
+    desc: "Tap and make it purr",
+    tag: "haptic",
+    tagStyle: {
+      background: "var(--flow-light)",
+      color: "var(--flow-dark)"
+    },
+    onClick: () => showToast("Coming soon")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83E\uDEA8",
+    title: "Zen Garden",
+    desc: "Draw patterns \xB7 meditative",
+    tag: "idle",
+    tagStyle: {
+      background: "#F5EFE6",
+      color: "var(--primary)"
+    },
+    onClick: () => showToast("Coming soon")
+  }), /*#__PURE__*/React.createElement(HubCard, {
+    icon: "\uD83D\uDCDD",
+    title: "Word Calm",
+    desc: "Simple word matching",
+    tag: "playable",
+    tagStyle: {
+      background: "var(--forget-light)",
+      color: "var(--forget-dark)"
+    },
+    onClick: () => showToast("Coming soon")
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "back tappable",
+    style: {
+      position: "absolute",
+      bottom: 24,
+      left: 22
+    },
+    onClick: () => go("S10")
+  }, "\u2190 Back to Chat"));
+}
+function BubbleGame({
+  go
+}) {
+  const [started, setStarted] = useState(false);
+  const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(3);
+  const [bubbles, setBubbles] = useState([]);
+  const colors = ["#B8D4C0", "#F0D4B8", "#D4B8E0", "#B8D4E0", "#E0D4B8"];
+  const reset = () => {
+    setScore(0);
+    setLives(3);
+    setBubbles([]);
+    setStarted(true);
+  };
+  useEffect(() => {
+    if (!started || lives <= 0) return;
+    const speed = Math.max(500, 1200 - Math.floor(score / 5) * 50);
+    const id = setInterval(() => {
+      const b = {
+        id: Date.now() + Math.random(),
+        left: 5 + Math.random() * 80,
+        size: 36 + Math.random() * 32,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      };
+      setBubbles(x => [...x, b]);
+      setTimeout(() => {
+        setBubbles(x => {
+          if (!x.some(item => item.id === b.id)) return x;
+          setLives(l => Math.max(0, l - 1));
+          return x.filter(item => item.id !== b.id);
+        });
+      }, 3500);
+    }, speed);
+    return () => clearInterval(id);
+  }, [started, lives, score]);
+  const pop = id => {
+    setScore(s => s + 1);
+    setBubbles(x => x.filter(b => b.id !== id));
+  };
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "back tappable",
+    style: {
+      margin: 0
+    },
+    onClick: () => go("S11")
+  }, "\u2190 Games"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--muted)"
+    }
+  }, "Score: ", score)), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 20,
+      marginTop: 18
+    }
+  }, "Bubble Pop"), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 14
+    }
+  }, "Tap bubbles to pop them!"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 340,
+      borderRadius: 16,
+      border: ".5px solid #E0D8CC",
+      background: "white",
+      position: "relative",
+      overflow: "hidden"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "absolute",
+      top: 10,
+      left: 12,
+      zIndex: 2
+    }
+  }, [0, 1, 2].map(i => /*#__PURE__*/React.createElement("span", {
+    key: i,
+    style: {
+      filter: i >= lives ? "grayscale(1)" : "none",
+      opacity: i >= lives ? 0.35 : 1
+    }
+  }, "\u2764\uFE0F"))), bubbles.map(b => /*#__PURE__*/React.createElement("button", {
+    key: b.id,
+    className: "bubble tappable",
+    onClick: () => pop(b.id),
+    style: {
+      left: `${b.left}%`,
+      width: b.size,
+      height: b.size,
+      background: b.color
+    }
+  })), lives <= 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "absolute",
+      inset: 0,
+      background: "rgba(250,250,247,.88)",
+      display: "grid",
+      placeItems: "center",
+      textAlign: "center",
+      zIndex: 4
+    }
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "title",
+    style: {
+      fontSize: 24
+    }
+  }, "Game Over!"), /*#__PURE__*/React.createElement("p", null, "Score: ", score), /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable",
+    style: {
+      width: 150,
+      height: 44
+    },
+    onClick: reset
+  }, "Play Again")))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: 10,
+      marginTop: 18
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "pill ghost tappable",
+    onClick: reset
+  }, started ? "Restart" : "Start Game"), /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable",
+    onClick: () => go("S13")
+  }, "Done \u2713")));
+}
+function VibeVault({
+  go
+}) {
+  const [filter, setFilter] = useState("All");
+  const [feedback, setFeedback] = useState({});
+  const items = [["Joke", "I told my therapist I was feeling blue. She said 'That's valid.' Now I'm charged ₹2000 for being valid. 😩"], ["Meme", "🧠💭|Me at 3am thinking about something embarrassing from 2009"], ["Joke", "My stress management plan: 1. Breathe. 2. Cry. 3. Eat snacks. 4. Repeat. 🍕"], ["Meme", "😤 Me handling stress|→ Actually me: 🍿📱😴"], ["Joke", "Doctor: You need to reduce stress. Me: OK. Doctor: That'll be ₹3000. Me: 😰"], ["Meme", "Therapist: And what do we do instead of spiraling? Me: …snacks? Therapist: …yes. Snacks. 🍪"]].filter(([type]) => filter === "All" || filter === type + "s");
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen scroll"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "back tappable",
+    onClick: () => go("S7")
+  }, "\u2190 Back"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "Vibe Vault"), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 16
+    }
+  }, "Curated for this exact moment."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginBottom: 16
+    }
+  }, ["All", "Memes", "Jokes"].map(p => /*#__PURE__*/React.createElement("button", {
+    key: p,
+    onClick: () => setFilter(p),
+    className: "tappable",
+    style: {
+      borderRadius: 50,
+      padding: "9px 16px",
+      border: filter === p ? "0" : "1px solid var(--border-strong)",
+      background: filter === p ? "var(--primary)" : "transparent",
+      color: filter === p ? "var(--primary-text)" : "var(--primary)"
+    }
+  }, p))), items.map(([type, text], i) => {
+    const parts = text.split("|");
+    return /*#__PURE__*/React.createElement("div", {
+      className: "content-card",
+      key: i,
+      style: {
+        padding: 18,
+        marginBottom: 10
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "tag",
+      style: {
+        margin: 0,
+        background: type === "Joke" ? "var(--flow-light)" : "var(--forget-light)",
+        color: type === "Joke" ? "var(--flow-dark)" : "var(--forget-dark)"
+      }
+    }, type), type === "Meme" && parts.length > 1 ? /*#__PURE__*/React.createElement("div", {
+      style: {
+        textAlign: "center",
+        margin: "16px 0 10px"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "emoji",
+      style: {
+        fontSize: 38
+      }
+    }, parts[0]), /*#__PURE__*/React.createElement("p", {
+      style: {
+        margin: "10px 0 0",
+        fontSize: 14
+      }
+    }, parts[1])) : /*#__PURE__*/React.createElement("p", {
+      style: {
+        fontSize: 14,
+        lineHeight: 1.45
+      }
+    }, text), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 16,
+        color: "var(--muted)",
+        fontSize: 11
+      }
+    }, ["^ Helpful", "v Not for me", "↓ Save"].map(a => /*#__PURE__*/React.createElement("button", {
+      key: a,
+      className: "tappable",
+      onClick: () => setFeedback({
+        ...feedback,
+        [i]: a
+      }),
+      style: {
+        background: "transparent",
+        color: feedback[i] === a ? "var(--primary)" : "var(--muted)",
+        padding: 0
+      }
+    }, a))));
+  }));
+}
+function Reward({
+  go
+}) {
+  const bars = useMemo(() => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => ({
+    d,
+    h: 40 + Math.random() * 60
+  })), []);
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen",
+    style: {
+      display: "grid",
+      placeItems: "center",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("section", {
+    style: {
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "var(--flow)",
+      fontSize: 10,
+      fontWeight: 700,
+      letterSpacing: 1.5,
+      marginBottom: 16,
+      animation: "screenIn 300ms ease both"
+    }
+  }, "CHECK-IN COMPLETE"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 28,
+      maxWidth: 280,
+      margin: "0 auto",
+      animation: "screenIn 300ms 100ms ease both"
+    }
+  }, "You took time for yourself today."), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 32,
+      animation: "screenIn 300ms 200ms ease both"
+    }
+  }, "Seed planted in your Mental Garden."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "relative",
+      height: 100,
+      marginBottom: 26,
+      animation: "sprout 600ms 400ms ease both"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "emoji",
+    style: {
+      fontSize: 72
+    }
+  }, "\uD83C\uDF31"), [[28, -12], [-30, -10], [18, 28], [-22, 24]].map(([x, y], i) => /*#__PURE__*/React.createElement("span", {
+    key: i,
+    style: {
+      position: "absolute",
+      left: "50%",
+      top: "44%",
+      fontSize: 8,
+      color: "var(--flow)",
+      "--x": `${x}px`,
+      "--y": `${y}px`,
+      animation: "sparkle 800ms 500ms ease both"
+    }
+  }, "\u2726"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      animation: "screenIn 300ms 600ms ease both",
+      background: "white",
+      border: ".5px solid #E0D8CC",
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 24
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "var(--hint)",
+      textAlign: "left",
+      marginBottom: 12
+    }
+  }, "Your week at a glance"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 90,
+      display: "grid",
+      gridTemplateColumns: "repeat(7,1fr)",
+      gap: 8,
+      alignItems: "end"
+    }
+  }, bars.map(b => /*#__PURE__*/React.createElement("div", {
+    key: b.d,
+    style: {
+      display: "grid",
+      gap: 6,
+      alignItems: "end"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      height: b.h,
+      borderRadius: 8,
+      background: `linear-gradient(#7EB89A, #EAF5EE)`
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 10,
+      color: "var(--hint)"
+    }
+  }, b.d))))), /*#__PURE__*/React.createElement("button", {
+    className: "pill ghost tappable",
+    style: {
+      animation: "screenIn 300ms 800ms ease both"
+    },
+    onClick: () => go("S1")
+  }, "Exit Session")));
+}
+function Safety({
+  go
+}) {
+  const supports = [["📞", "Call Campus Counseling", "Speak to someone at your institution", "tel:"], ["☎", "National Hotline · 988", "Suicide & Crisis Lifeline, 24/7", "tel:988"], ["✉", "Crisis Text Line", "Text HOME to 741741", "sms:741741"]];
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen",
+    style: {
+      display: "grid",
+      placeItems: "center",
+      textAlign: "center",
+      padding: "32px"
+    }
+  }, /*#__PURE__*/React.createElement("section", {
+    style: {
+      width: "100%"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "emoji",
+    style: {
+      fontSize: 28,
+      marginBottom: 16
+    }
+  }, "\uD83E\uDD0D \uD83E\uDD1D"), /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 32
+    }
+  }, "You are not alone."), /*#__PURE__*/React.createElement("p", {
+    className: "subtitle",
+    style: {
+      marginBottom: 32
+    }
+  }, "It's okay to ask for help. Here's who can support you."), supports.map(([icon, label, sub, href]) => /*#__PURE__*/React.createElement("a", {
+    key: label,
+    href: href,
+    className: "support-card tappable",
+    style: {
+      padding: "18px 20px",
+      marginBottom: 12,
+      display: "flex",
+      alignItems: "center",
+      gap: 14,
+      textAlign: "left",
+      color: "inherit",
+      textDecoration: "none"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "emoji",
+    style: {
+      width: 44,
+      height: 44,
+      borderRadius: "50%",
+      background: "var(--surface)",
+      display: "grid",
+      placeItems: "center",
+      fontSize: 20
+    }
+  }, icon), /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "card-title"
+  }, label), /*#__PURE__*/React.createElement("span", {
+    className: "card-desc",
+    style: {
+      display: "block"
+    }
+  }, sub)), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "var(--hint)"
+    }
+  }, "\u2192"))), /*#__PURE__*/React.createElement("button", {
+    className: "tappable",
+    onClick: () => go("S1"),
+    style: {
+      background: "transparent",
+      color: "#AAA",
+      fontSize: 13,
+      marginTop: 16
+    }
+  }, "Return Home")));
+}
+function Journal({
+  setModal
+}) {
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric"
+  });
+  const [open, setOpen] = useState(null);
+  const entries = [["Morning", "😌 calm", "Started the day with some reading. Felt okay.", "var(--flow-light)", "var(--flow-dark)"], ["Afternoon", "😓 stressed", "Work got hectic. Felt overwhelmed around 3pm.", "var(--forget-light)", "var(--forget-dark)"], ["Evening", "🌿 hopeful", "Took a walk. Feeling better. Grateful.", "var(--flow-light)", "var(--flow-dark)"]];
+  return /*#__PURE__*/React.createElement("main", {
+    className: "screen scroll",
+    style: {
+      paddingBottom: 94
+    }
+  }, /*#__PURE__*/React.createElement("h1", {
+    className: "title",
+    style: {
+      fontSize: 26
+    }
+  }, "Today's Notes"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      color: "#AAA",
+      margin: "8px 0 20px"
+    }
+  }, today), entries.map((e, i) => /*#__PURE__*/React.createElement("button", {
+    key: e[0],
+    className: "journal-card tappable",
+    onClick: () => setOpen(open === i ? null : i),
+    style: {
+      width: "100%",
+      padding: "14px 16px",
+      marginBottom: 10,
+      textAlign: "left"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      color: "#AAA"
+    }
+  }, e[0]), /*#__PURE__*/React.createElement("span", {
+    className: "tag",
+    style: {
+      display: "table",
+      background: e[3],
+      color: e[4]
+    }
+  }, e[1])), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 18,
+      color: "var(--hint)"
+    }
+  }, "\u203A")), open === i && /*#__PURE__*/React.createElement("p", {
+    style: {
+      margin: "12px 0 0",
+      color: "var(--muted)",
+      fontSize: 13,
+      lineHeight: 1.45
+    }
+  }, e[2]))), /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable",
+    onClick: () => setModal("newEntry"),
+    style: {
+      position: "absolute",
+      left: 22,
+      right: 22,
+      bottom: 76,
+      width: "auto"
+    }
+  }, "+ New Entry"));
+}
+function VideoModal({
+  close
+}) {
+  const links = [["A short pep talk", "https://www.youtube.com/results?search_query=short+motivational+pep+talk"], ["Gentle reset music", "https://www.youtube.com/results?search_query=calming+motivation+music"], ["Study motivation", "https://www.youtube.com/results?search_query=study+motivation+short"]];
+  return /*#__PURE__*/React.createElement("div", {
+    className: "modal-backdrop",
+    onClick: close
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal",
+    onClick: e => e.stopPropagation()
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "title",
+    style: {
+      fontSize: 22,
+      marginBottom: 12
+    }
+  }, "Motivation Videos"), links.map(([t, h]) => /*#__PURE__*/React.createElement("a", {
+    key: t,
+    className: "activity-card tappable",
+    href: h,
+    target: "_blank",
+    style: {
+      textDecoration: "none",
+      color: "inherit"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "icon-box"
+  }, "\u25B6\uFE0F"), /*#__PURE__*/React.createElement("span", {
+    className: "card-title"
+  }, t))), /*#__PURE__*/React.createElement("button", {
+    className: "pill ghost tappable",
+    onClick: close
+  }, "Close")));
+}
+function NewEntryModal({
+  close,
+  showToast
+}) {
+  const [emoji, setEmoji] = useState("😌");
+  return /*#__PURE__*/React.createElement("div", {
+    className: "modal-backdrop",
+    onClick: close
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal",
+    onClick: e => e.stopPropagation()
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "title",
+    style: {
+      fontSize: 22,
+      marginBottom: 14
+    }
+  }, "New Entry"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginBottom: 12
+    }
+  }, ["😌", "😓", "🌿", "😊", "😴"].map(e => /*#__PURE__*/React.createElement("button", {
+    key: e,
+    className: "tappable emoji",
+    onClick: () => setEmoji(e),
+    style: {
+      width: 42,
+      height: 42,
+      borderRadius: "50%",
+      background: emoji === e ? "var(--surface)" : "white",
+      border: "1px solid #E0D8CC",
+      fontSize: 20
+    }
+  }, e))), /*#__PURE__*/React.createElement("textarea", {
+    placeholder: "What do you want to remember?",
+    style: {
+      width: "100%",
+      height: 96,
+      borderRadius: 14,
+      border: "1px solid var(--border-strong)",
+      padding: 12,
+      resize: "none",
+      outline: "none",
+      marginBottom: 12
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "pill primary tappable",
+    onClick: () => {
+      close();
+      showToast("Entry saved");
+    }
+  }, "Save")));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(/*#__PURE__*/React.createElement(App, null));
+  </script>
+</body>
+</html>
